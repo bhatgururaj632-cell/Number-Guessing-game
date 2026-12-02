@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run Number Guessing Game",
+      "type": "shell",
+      "command": "${workspaceFolder}\\run.bat",
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}
