@@ -33,8 +33,10 @@ The web server reads Render's `PORT` environment variable and uses `APP_HOST` fo
 
 | Mode | Range | Attempts | Clues | Score multiplier |
 |---|---:|---:|---|---:|
-| Easy | 1–50 | 10 | Direction and proximity | 1× |
-| Medium | 1–100 | 7 | Direction | 2× |
-| Hard | 1–500 | 8 | Hot/cold, no direction | 4× |
+| Easy | 1–50 | 10 | Same clue rules | 1× |
+| Medium | 1–100 | 7 | Same clue rules | 2× |
+| Hard | 1–500 | 8 | Same clue rules | 4× |
 
-Game state and statistics stay in memory while the Java process runs and reset when it stops.
+All modes say **“You're close!”** when the guess is one away in either direction, and **“Correct!”** when it matches. Other guesses say **“Too low”**, **“Too high”**, **“Way too low”**, or **“Way too high.”** A miss counts as “way too far” at 10 numbers in Easy, 20 in Medium, or 100 in Hard.
+
+Each new page load starts a fresh, private game. Changing difficulty or selecting **Play again** within the same page keeps that player's session stats. Refreshing the page or restarting the server resets them.

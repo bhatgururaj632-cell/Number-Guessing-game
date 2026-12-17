@@ -13,12 +13,49 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class App {
     private static final int PORT = 8080;
-    private static final GameService service = new GameService();
+    private static final int MAX_SESSIONS = 4096;
+    private static final long SESSION_IDLE_NANOS = TimeUnit.HOURS.toNanos(2);
+    private static final String SESSION_HEADER = "X-Game-Session";
+    private static final Map<String, Session> sessions = new LinkedHashMap<>(16, 0.75f, true);
+
+    private static final class Session {
+        final GameService game = new GameService();
+        long lastUsed;
+
+        Session(long now) { lastUsed = now; }
+    }
+
+    private static synchronized Session playerSession(HttpExchange ex, boolean create)
+            throws InvalidGuessException {
+        long now = System.nanoTime();
+        String token = ex.getRequestHeaders().getFirst(SESSION_HEADER);
+        Session session = token == null ? null : sessions.get(token);
+        if (session != null && now - session.lastUsed < SESSION_IDLE_NANOS) {
+            session.lastUsed = now;
+            return session;
+        }
+        if (session != null) sessions.remove(token);
+        if (!create) throw new InvalidGuessException("Your game session ended. Reload the page to start fresh.");
+
+        sessions.entrySet().removeIf(entry -> now - entry.getValue().lastUsed >= SESSION_IDLE_NANOS);
+        while (sessions.size() >= MAX_SESSIONS) {
+            sessions.remove(sessions.keySet().iterator().next());
+        }
+        do { token = UUID.randomUUID().toString(); } while (sessions.containsKey(token));
+        session = new Session(now);
+        sessions.put(token, session);
+        ex.getResponseHeaders().set(SESSION_HEADER, token);
+        return session;
+    }
 
     private static final String INDEX_HTML = """
 <!DOCTYPE html>
@@ -141,15 +178,21 @@ public class App {
   const $ = (id) => document.getElementById(id);
   const input = $('guessInput'), errorBox = $('errorBox');
   let state = null;
+  let sessionToken = null;
+  let busy = false;
 
   async function api(path, method = 'GET', body) {
     const res = await fetch(path, {
       method,
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(sessionToken ? { 'X-Game-Session': sessionToken } : {})
+      },
       body: body ? JSON.stringify(body) : undefined
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Request failed');
+    sessionToken = res.headers.get('X-Game-Session') || sessionToken;
     return data;
   }
 
@@ -168,7 +211,7 @@ public class App {
 
   function pillClass(hint) {
     if (/correct/i.test(hint)) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-    if (/close|hot|warm/i.test(hint)) return 'bg-amber-50 text-amber-700 border-amber-200';
+    if (/close/i.test(hint)) return 'bg-amber-50 text-amber-700 border-amber-200';
     return 'bg-zinc-100 text-zinc-600 border-zinc-200';
   }
 
@@ -203,10 +246,10 @@ public class App {
     const hb = $('hintBanner'), ht = $('hintText');
     if (last) {
       ht.textContent = last.hint;
-      hb.className = 'rounded-xl border px-4 py-3.5 ' + (/correct/i.test(last.hint) ? 'border-emerald-200 bg-emerald-50' : /close|hot|warm/i.test(last.hint) ? 'border-amber-200 bg-amber-50' : 'border-zinc-200/80 bg-zinc-50');
-      ht.className = 'mt-0.5 text-lg font-medium ' + (/correct/i.test(last.hint) ? 'text-emerald-700' : /close|hot|warm/i.test(last.hint) ? 'text-amber-700' : 'text-zinc-900');
+      hb.className = 'rounded-xl border px-4 py-3.5 ' + (/correct/i.test(last.hint) ? 'border-emerald-200 bg-emerald-50' : /close/i.test(last.hint) ? 'border-amber-200 bg-amber-50' : 'border-zinc-200/80 bg-zinc-50');
+      ht.className = 'mt-0.5 text-lg font-medium ' + (/correct/i.test(last.hint) ? 'text-emerald-700' : /close/i.test(last.hint) ? 'text-amber-700' : 'text-zinc-900');
     } else {
-      ht.textContent = g.mode === 'Hard' ? 'Hot or cold clues only. No direction.' : 'Make your first guess';
+      ht.textContent = 'Make your first guess';
       hb.className = 'rounded-xl border border-zinc-200/80 bg-zinc-50 px-4 py-3.5';
       ht.className = 'mt-0.5 text-lg font-medium text-zinc-400';
     }
@@ -262,16 +305,19 @@ public class App {
   }
 
   async function startGame(mode) {
+    if (!state || busy) return;
+    busy = true;
     clearError(); input.value = '';
     try { state = await api('/api/start', 'POST', { mode }); setConnection(true); render(); }
     catch (e) {
       if (e instanceof TypeError) setConnection(false);
       showError(e.message);
-    }
+    } finally { busy = false; }
   }
 
   async function submit() {
-    if (state && state.game.gameOver) return;
+    if (!state || busy || state.game.gameOver) return;
+    busy = true;
     clearError();
     try {
       state = await api('/api/guess', 'POST', { guess: input.value.trim() });
@@ -282,7 +328,7 @@ public class App {
       if (e instanceof TypeError) setConnection(false);
       showError(e.message);
       input.select();
-    }
+    } finally { busy = false; }
   }
 
   document.querySelectorAll('.mode-btn').forEach((b) => b.addEventListener('click', () => startGame(b.dataset.mode)));
@@ -314,10 +360,13 @@ public class App {
         HttpServer server = HttpServer.create(
                 new InetSocketAddress(InetAddress.getByName(host), port), 0);
         server.createContext("/", App::handleRoot);
-        server.createContext("/api/state", ex -> api(ex, "GET", body -> service.stateJson()));
+        server.createContext("/api/state", ex -> api(ex, "GET", body -> playerSession(ex, true).game.stateJson()));
         server.createContext("/api/start", ex -> api(ex, "POST", body -> {
-            service.startGame(extract(body, "mode"));
-            return service.stateJson();
+            GameService game = playerSession(ex, false).game;
+            synchronized (game) {
+                game.startGame(extract(body, "mode"));
+                return game.stateJson();
+            }
         }));
         server.createContext("/api/guess", ex -> api(ex, "POST", body -> {
             String raw = extract(body, "guess");
@@ -327,8 +376,11 @@ public class App {
             } catch (NumberFormatException e) {
                 throw new InvalidGuessException("Guess must be a whole number.");
             }
-            service.submitGuess(guess);
-            return service.stateJson();
+            GameService game = playerSession(ex, false).game;
+            synchronized (game) {
+                game.submitGuess(guess);
+                return game.stateJson();
+            }
         }));
         server.start();
         Runtime.getRuntime().addShutdownHook(new Thread(() -> server.stop(0)));
@@ -420,7 +472,7 @@ final class GuessRecord {
 
 /**
  * Abstract base class: owns all round state (encapsulated) and the shared
- * template logic in submitGuess(). Subclasses supply hints and scoring.
+ * template logic in submitGuess(). Subclasses supply their scoring rules.
  */
 abstract class GameMode {
     private static final SecureRandom RNG = new SecureRandom();
@@ -444,7 +496,13 @@ abstract class GameMode {
     }
 
     // ---- Abstract hooks (Abstraction) ----
-    abstract String generateHint(int guess);
+    static String incorrectGuessHint(int guess, int target, int min, int max) {
+        int distance = Math.abs(guess - target);
+        if (distance == 1) return "You're close!";
+        boolean far = distance >= Math.max(5, (max - min + 5) / 5);
+        if (guess > target) return far ? "Way too high" : "Too high";
+        return far ? "Way too low" : "Too low";
+    }
     abstract int calculateScore();
 
     // ---- Template method shared by every mode ----
@@ -462,7 +520,7 @@ abstract class GameMode {
             gameOver = true;
             hint = "Correct!";
         } else {
-            hint = generateHint(guess);
+            hint = incorrectGuessHint(guess, targetNumber, minRange, maxRange);
             if (attemptsUsed >= maxAttempts) {
                 gameOver = true;
             }
@@ -473,8 +531,6 @@ abstract class GameMode {
     }
 
     // ---- Protected helpers so subclasses never see targetNumber directly ----
-    protected final int distanceFromTarget(int guess) { return Math.abs(guess - targetNumber); }
-    protected final boolean isAboveTarget(int guess)  { return guess > targetNumber; }
     protected final int baseScore()                   { return (maxAttempts - attemptsUsed + 1) * 100; }
 
     // ---- Public read-only accessors ----
@@ -530,48 +586,25 @@ abstract class GameMode {
     }
 }
 
-/** Easy: 1-50, 10 attempts, direction + proximity hints, 1x score. */
+/** Easy: 1-50, 10 attempts, 1x score. */
 class EasyMode extends GameMode {
     public EasyMode() { super("Easy", 1, 50, 10); }
-
-    @Override
-    String generateHint(int guess) {
-        String direction = isAboveTarget(guess) ? "Too high" : "Too low";
-        int d = distanceFromTarget(guess);
-        if (d <= 5)  return direction + " \u2014 very close!";
-        if (d <= 15) return direction + " \u2014 getting warm";
-        return direction;
-    }
 
     @Override
     int calculateScore() { return isWon() ? baseScore() * 1 : 0; }
 }
 
-/** Medium: 1-100, 7 attempts, directional hints only, 2x score. */
+/** Medium: 1-100, 7 attempts, 2x score. */
 class MediumMode extends GameMode {
     public MediumMode() { super("Medium", 1, 100, 7); }
-
-    @Override
-    String generateHint(int guess) {
-        return isAboveTarget(guess) ? "Too high" : "Too low";
-    }
 
     @Override
     int calculateScore() { return isWon() ? baseScore() * 2 : 0; }
 }
 
-/** Hard: 1-500, 8 attempts, temperature hints (no direction), 4x score. */
+/** Hard: 1-500, 8 attempts, 4x score. */
 class HardMode extends GameMode {
     public HardMode() { super("Hard", 1, 500, 8); }
-
-    @Override
-    String generateHint(int guess) {
-        int d = distanceFromTarget(guess);
-        if (d <= 10)  return "Scorching hot";
-        if (d <= 40)  return "Warm";
-        if (d <= 120) return "Cold";
-        return "Freezing";
-    }
 
     @Override
     int calculateScore() { return isWon() ? baseScore() * 4 : 0; }
@@ -601,7 +634,7 @@ class GameService {
 
     public synchronized void submitGuess(int guess) throws InvalidGuessException {
         if (currentGame == null) throw new InvalidGuessException("No active game. Start a new game first.");
-        currentGame.submitGuess(guess); // dispatches to whichever hints/score the mode defines
+        currentGame.submitGuess(guess);
         if (currentGame.isGameOver()) {
             gamesPlayed++;
             if (currentGame.isWon()) {

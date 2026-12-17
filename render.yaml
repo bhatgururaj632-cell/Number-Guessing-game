@@ -1,9 +1,8 @@
 services:
   - type: web
-    name: number-guessing-game
+    name: smart-number-guessing-v2
     runtime: docker
     plan: free
-    healthCheckPath: /api/state
     envVars:
       - key: APP_HOST
         value: 0.0.0.0
