@@ -66,12 +66,12 @@ public class App {
   <title>Smart Number Guessing Game</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <style type="text/tailwindcss">
     @theme {
       --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
     }
   </style>
   <style>
@@ -102,6 +102,73 @@ public class App {
     .shake { animation: shake .25s ease-in-out; }
     input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     @media (prefers-reduced-motion: reduce) { .shake, .animate-ping { animation: none !important; } }
+
+    /* Dark Tech presentation: visual-only changes; Java game logic is unchanged. */
+    :root { color-scheme:dark; --tech-black:#000; --tech-card:#0a0a0a; --tech-line:rgba(255,255,255,.145); --tech-muted:#999999; --tech-blue:#52a8ff; --tech-green:#62c073; --tech-white:#ededed; --tech-mono:'Geist Mono',ui-monospace,SFMono-Regular,Consolas,monospace; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#000 !important; color:#ededed !important; font-family:'Inter Display','Inter',system-ui,sans-serif; }
+    .opening-screen { background:#000; font-family:'Inter Display','Inter',system-ui,sans-serif; }
+    .opening-screen::before { background:radial-gradient(ellipse at 50% 38%,rgba(82,168,255,.095),transparent 60%),#000; }
+    .float-num { color:#999999; opacity:.16; font-family:var(--tech-mono); font-weight:500; }
+    .float-num:nth-child(3n) { color:#52a8ff; opacity:.23; }
+    .opening-card { width:min(100%,440px); border:1px solid var(--tech-line); border-radius:0; background:#0a0a0a; box-shadow:none; padding:40px 32px; }
+    .menu-kicker { display:inline-flex; border-radius:100px; padding:5px 10px; background:#1f1f1f; color:#999999; gap:6px; align-items:center; font-family:var(--tech-mono); font-size:11px; line-height:1.4; letter-spacing:0; }
+    .menu-kicker::before { content:""; height:6px; width:6px; border-radius:100px; background:#62c073; }
+    .menu-title { font-size:clamp(38px,8vw,60px); font-weight:500; letter-spacing:-.055em; line-height:1.03; color:#ededed; }
+    .menu-sub { color:#999999; font-size:15px; }
+    .menu-btn,.home-link { border-radius:0 !important; border:1px solid var(--tech-line); font-weight:500; transform:none !important; color:#ededed; background:#0a0a0a; }
+    .menu-btn:hover,.home-link:hover { background:#1f1f1f; border-color:#52a8ff; }
+    .menu-primary { background:#fff; color:#121212; border-color:#fff; }
+    .menu-primary:hover { background:#ededed; border-color:#fff; }
+    .menu-btn:focus-visible,.home-link:focus-visible,#gameScreen button:focus-visible { outline:2px solid #52a8ff !important; outline-offset:3px; }
+    .menu-foot { color:#999999; font-family:var(--tech-mono); font-size:11px; }
+    #gameScreen { max-width:1100px; font-family:'Inter Display','Inter',system-ui,sans-serif; }
+    #gameScreen h1,#gameScreen h2 { color:#ededed; font-weight:500; letter-spacing:-.035em; }
+    #gameScreen h1 { font-size:clamp(20px,2.4vw,29px); }
+    #gameScreen h2 { font-size:16px; }
+    #gameScreen header { align-items:center; }
+    #gameScreen [aria-label="Session statistics"] > div,#gameScreen main > section { background:#0a0a0a !important; border:1px solid var(--tech-line) !important; border-radius:0 !important; box-shadow:none !important; }
+    #gameScreen [aria-label="Session statistics"] > div > div:first-child,#gameScreen #logCount,#gameScreen #logEmpty,#gameScreen #connLabel { color:#999999 !important; font-family:var(--tech-mono); font-size:12px; }
+    #gameScreen [aria-label="Session statistics"] > div > div:nth-child(2) { font-family:var(--tech-mono) !important; color:#ededed !important; font-weight:500; font-size:clamp(22px,3.4vw,36px); letter-spacing:-.05em; }
+    #gameScreen #mPlayed { color:#999999 !important; }
+    #gameScreen #modes { background:#0a0a0a !important; border:1px solid var(--tech-line) !important; border-radius:0 !important; padding:3px; }
+    #gameScreen .mode-btn { border-radius:0 !important; color:#999999 !important; background:transparent !important; font-weight:500; }
+    #gameScreen .mode-btn[aria-selected="true"] { background:#1f1f1f !important; color:#52a8ff !important; outline:1px solid rgba(82,168,255,.35); }
+    #gameScreen .mode-btn:hover { color:#ededed !important; }
+    #gameScreen button { border-radius:0 !important; }
+    #gameScreen #submitBtn,#gameScreen #guessBtn,#gameScreen #againBtn { background:#fff !important; color:#121212 !important; font-weight:500; border:1px solid #fff; }
+    #gameScreen #guessBtn:hover,#gameScreen #againBtn:hover { background:#ededed !important; }
+    #gameScreen #guessBtn:disabled { opacity:.38; }
+    #gameScreen #conn { background:#1f1f1f; padding:5px 10px; border-radius:100px; white-space:nowrap; font-family:var(--tech-mono); }
+    #gameScreen #connDot { background:#62c073 !important; }
+    #gameScreen #connDot.bg-rose-500 { background:#999999 !important; }
+    #gameScreen #connPing { background:#62c073 !important; }
+    #gameScreen #connPing.bg-rose-400 { background:#999999 !important; }
+    #gameScreen #rangeBadge { border-radius:100px; background:#1f1f1f !important; border:0 !important; color:#999999 !important; font-family:var(--tech-mono); font-size:12px; }
+    #gameScreen #rangeBadge span { color:#ededed !important; }
+    #gameScreen #guessInput { background:#000 !important; border:1px solid var(--tech-line) !important; border-radius:0 !important; color:#ededed !important; font-family:var(--tech-mono) !important; outline:none; }
+    #gameScreen #guessInput:focus { border-color:#52a8ff !important; box-shadow:0 0 0 1px #52a8ff !important; }
+    #gameScreen #guessInput:disabled { color:#999999 !important; opacity:.65; }
+    #gameScreen #hintBanner,#gameScreen #resultBanner,#gameScreen #errorBox { border:1px solid var(--tech-line) !important; border-radius:0 !important; background:#141414 !important; color:#ededed !important; }
+    #gameScreen #hintBanner > div:first-child { color:#999999 !important; font-family:var(--tech-mono); font-size:12px; }
+    #gameScreen #hintText,#gameScreen #resultTitle,#gameScreen #resultBody { color:#ededed !important; font-weight:500; }
+    #gameScreen #hintBanner[data-state="correct"],#gameScreen #resultBanner[data-state="correct"] { border-left:3px solid #62c073 !important; }
+    #gameScreen #hintBanner[data-state="close"] { border-left:3px solid #52a8ff !important; }
+    #gameScreen #hintBanner[data-state="correct"] #hintText,#gameScreen #resultBanner[data-state="correct"] #resultTitle { color:#62c073 !important; }
+    #gameScreen #hintBanner[data-state="close"] #hintText { color:#52a8ff !important; }
+    #gameScreen #errorBox { color:#ededed !important; border-left:3px solid #999999 !important; font-family:var(--tech-mono); }
+    #gameScreen #logEmpty { background:#000; border:1px dashed var(--tech-line); border-radius:0; }
+    #gameScreen #log li { background:#000; border:1px solid var(--tech-line); border-radius:0 !important; font-family:var(--tech-mono); color:#ededed; gap:8px; }
+    #gameScreen #log li span:first-child { background:transparent !important; color:#999999 !important; padding-left:0; }
+    #gameScreen #log li span:nth-child(2) { color:#ededed; font-weight:500; }
+    #gameScreen #log li span:last-child { display:inline-flex; align-items:center; gap:6px; background:#1f1f1f !important; border:0 !important; border-radius:100px !important; color:#999999 !important; font-size:11px; white-space:nowrap; }
+    #gameScreen #log li span:last-child::before { content:""; width:6px; height:6px; border-radius:100px; background:#999999; }
+    #gameScreen #log li span:last-child[data-state="correct"]::before { background:#62c073; }
+    #gameScreen #log li span:last-child[data-state="close"]::before { background:#52a8ff; }
+    #gameScreen #attemptBar span { border-radius:2px !important; background:#1f1f1f !important; }
+    #gameScreen #attemptBar span.bg-zinc-900 { background:#52a8ff !important; }
+    @media(max-width:650px) { #gameScreen header { align-items:stretch; } #gameScreen #modes { align-self:stretch; display:flex; } #gameScreen .mode-btn { flex:1; padding-left:7px; padding-right:7px; } .opening-card { padding:32px 23px; } #gameScreen #log li span:last-child { font-size:10px; } }
+
   </style>
 </head>
 <body class="bg-zinc-50 text-zinc-900 font-sans antialiased min-h-screen">
@@ -256,6 +323,7 @@ public class App {
   }
   function clearError() { errorBox.classList.add('hidden'); errorBox.textContent = ''; }
 
+  function hintState(hint) { return /correct/i.test(hint) ? 'correct' : /close/i.test(hint) ? 'close' : 'neutral'; }
   function pillClass(hint) {
     if (/correct/i.test(hint)) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
     if (/close/i.test(hint)) return 'bg-amber-50 text-amber-700 border-amber-200';
@@ -291,6 +359,7 @@ public class App {
     // Latest hint
     const last = g.history[g.history.length - 1];
     const hb = $('hintBanner'), ht = $('hintText');
+    hb.dataset.state = last ? hintState(last.hint) : 'neutral';
     if (last) {
       ht.textContent = last.hint;
       hb.className = 'rounded-xl border px-4 py-3.5 ' + (/correct/i.test(last.hint) ? 'border-emerald-200 bg-emerald-50' : /close/i.test(last.hint) ? 'border-amber-200 bg-amber-50' : 'border-zinc-200/80 bg-zinc-50');
@@ -303,6 +372,7 @@ public class App {
 
     // Result banner
     const rb = $('resultBanner');
+    rb.dataset.state = g.won ? 'correct' : 'neutral';
     if (g.gameOver) {
       rb.classList.remove('hidden');
       if (g.won) {
@@ -339,6 +409,7 @@ public class App {
       const pill = document.createElement('span');
       pill.className = 'ml-auto rounded-full border px-2.5 py-0.5 text-xs font-medium ' + pillClass(r.hint);
       pill.textContent = r.hint;
+      pill.dataset.state = hintState(r.hint);
       li.append(badge, num, pill);
       log.appendChild(li);
     });
@@ -736,4 +807,5 @@ class GameService {
              + ",\"highScore\":" + highScore + "}}";
     }
 }
+
 
