@@ -75,6 +75,29 @@ public class App {
     }
   </style>
   <style>
+
+    [hidden] { display:none !important; }
+    .opening-screen { position:relative; display:grid; place-items:center; min-height:100vh; min-height:100svh; overflow:hidden; padding:24px; background:#101c35; color:#fff; isolation:isolate; font-family:system-ui,sans-serif; }
+    .opening-screen::before { content:""; position:absolute; inset:0; z-index:-2; background:radial-gradient(ellipse at 50% 40%,#213f66 0%,#101c35 70%); }
+    .float-field { position:absolute; inset:0; z-index:-1; pointer-events:none; overflow:hidden; }
+    .float-num { position:absolute; font-weight:700; font-family:ui-monospace,monospace; color:#b7d7fc; opacity:.20; font-size:clamp(24px,5vw,72px); animation:float-numbers 9s ease-in-out infinite alternate; }
+    @keyframes float-numbers { from { transform:translateY(-14px) rotate(-5deg); } to { transform:translateY(25px) rotate(6deg); } }
+    .opening-card { width:min(100%,430px); padding:38px 30px; text-align:center; background:#132641; border:1px solid #345274; border-radius:24px; box-shadow:0 24px 48px #08111e80; }
+    .menu-kicker { font-size:11px; color:#a6c5e8; font-weight:650; letter-spacing:.19em; text-transform:uppercase; }
+    .menu-title { font-size:clamp(36px,7vw,56px); font-weight:760; line-height:1.04; margin:17px 0 12px; letter-spacing:-.045em; }
+    .menu-sub { color:#b6cce5; font-size:15px; line-height:1.5; margin:0 0 27px; }
+    .menu-buttons { display:grid; gap:12px; }
+    .menu-btn { display:block; width:100%; border:1px solid #4c6f98; border-radius:11px; padding:14px 20px; font-size:17px; font-weight:650; cursor:pointer; color:#eef6ff; background:transparent; transition:background .18s,transform .18s; }
+    .menu-btn:hover { background:#28466d; transform:translateY(-2px); }
+    .menu-btn:focus-visible { outline:3px solid #a4dbff; outline-offset:3px; }
+    .menu-btn:disabled { cursor:wait; opacity:.65; transform:none; }
+    .menu-primary { background:#e2f0ff; color:#122844; border-color:#e2f0ff; }
+    .menu-primary:hover { background:#bddfff; }
+    .menu-foot { color:#a4bbd7; font-size:12px; margin:20px 0 0; }
+    .home-link { border:1px solid #d5dbe3; border-radius:9px; padding:8px 13px; font-size:13px; font-weight:650; color:#2c405c; background:white; cursor:pointer; }
+    .home-link:hover { background:#edf4fd; }
+    @media (prefers-reduced-motion: reduce) { .float-num { animation:none !important; } .menu-btn:hover { transform:none; } }
+
     @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
     .shake { animation: shake .25s ease-in-out; }
     input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
@@ -82,7 +105,29 @@ public class App {
   </style>
 </head>
 <body class="bg-zinc-50 text-zinc-900 font-sans antialiased min-h-screen">
-  <div class="mx-auto max-w-5xl px-4 sm:px-6 py-8 space-y-5">
+  <section id="mainMenu" class="opening-screen" aria-label="Main menu">
+    <div class="float-field" aria-hidden="true"><span class="float-num" style="left:7%;top:11%;animation-delay:-0s;animation-duration:7s">7</span><span class="float-num" style="left:21%;top:22%;animation-delay:-1s;animation-duration:8s">24</span><span class="float-num" style="left:84%;top:14%;animation-delay:-2s;animation-duration:9s">50</span><span class="float-num" style="left:70%;top:19%;animation-delay:-3s;animation-duration:10s">12</span><span class="float-num" style="left:8%;top:73%;animation-delay:-4s;animation-duration:11s">42</span><span class="float-num" style="left:79%;top:76%;animation-delay:-5s;animation-duration:7s">99</span><span class="float-num" style="left:48%;top:7%;animation-delay:-6s;animation-duration:8s">3</span><span class="float-num" style="left:90%;top:51%;animation-delay:-0s;animation-duration:9s">18</span><span class="float-num" style="left:24%;top:91%;animation-delay:-1s;animation-duration:10s">5</span><span class="float-num" style="left:58%;top:88%;animation-delay:-2s;animation-duration:11s">64</span><span class="float-num" style="left:4%;top:43%;animation-delay:-3s;animation-duration:7s">100</span><span class="float-num" style="left:94%;top:4%;animation-delay:-4s;animation-duration:8s">19</span></div>
+    <div class="opening-card">
+      <div class="menu-kicker">Smart Java Game</div>
+      <h1 class="menu-title">Number<br>Guessing<br>Game</h1>
+      <p class="menu-sub">Think smart. Follow the clues.<br>Find the secret number.</p>
+      <div class="menu-buttons">
+        <button id="playMenu" type="button" class="menu-btn menu-primary">Play</button>
+        <button id="exitMenu" type="button" class="menu-btn">Exit</button>
+      </div>
+      <p class="menu-foot">Easy · Medium · Hard</p>
+    </div>
+  </section>
+  <section id="exitScreen" class="opening-screen" aria-label="Exit game" hidden>
+    <div class="opening-card">
+      <div class="menu-kicker">Number Guessing Game</div>
+      <h2 class="menu-title">Thanks for playing!</h2>
+      <p class="menu-sub">You may close this tab, or return to the main menu.</p>
+      <button type="button" id="returnMenu" class="menu-btn menu-primary">Main Menu</button>
+    </div>
+  </section>
+
+  <div id="gameScreen" class="mx-auto max-w-5xl px-4 sm:px-6 py-8 space-y-5" hidden>
 
     <!-- Header -->
     <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -96,6 +141,7 @@ public class App {
           <span id="connLabel">Java backend live</span>
         </span>
       </div>
+      <button id="mainMenuBtn" type="button" class="home-link">Main Menu</button>
       <div id="modes" role="tablist" aria-label="Difficulty"
            class="inline-flex self-start rounded-full border border-zinc-200/80 bg-white p-1 shadow-xs">
         <button data-mode="Easy"   class="mode-btn rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-zinc-900">Easy <span class="font-mono tabular-nums text-xs opacity-70">1–50</span></button>
@@ -138,12 +184,12 @@ public class App {
 
         <div>
           <label for="guessInput" class="sr-only">Your guess</label>
-          <input id="guessInput" type="text" inputmode="numeric" autocomplete="off" autofocus placeholder="—"
+          <input id="guessInput" type="text" inputmode="numeric" autocomplete="off" disabled placeholder="—"
                  class="w-full rounded-xl border border-zinc-200 bg-white py-5 text-center font-mono tabular-nums text-5xl font-medium text-zinc-900 placeholder:text-zinc-300 focus:border-zinc-900 focus:outline-none focus:ring-4 focus:ring-zinc-900/5 disabled:bg-zinc-50 disabled:text-zinc-400" />
           <div id="errorBox" role="alert" class="hidden mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700"></div>
         </div>
 
-        <button id="guessBtn" class="rounded-xl bg-zinc-900 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 disabled:opacity-40 disabled:cursor-not-allowed">
+        <button id="guessBtn" disabled class="rounded-xl bg-zinc-900 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 disabled:opacity-40 disabled:cursor-not-allowed">
           Submit guess
         </button>
 
@@ -156,6 +202,7 @@ public class App {
           <div id="resultTitle" class="text-base font-semibold"></div>
           <div id="resultBody" class="mt-1 text-sm"></div>
           <button id="againBtn" class="mt-4 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900">Play again</button>
+          <button id="resultMenu" type="button" class="home-link mt-4 ml-2">Main Menu</button>
         </div>
       </section>
 
@@ -300,8 +347,10 @@ public class App {
   }
 
   async function load() {
+    busy = true;
     try { state = await api('/api/state'); setConnection(true); render(); }
     catch (e) { setConnection(false); showError(e.message || 'Could not connect to the Java backend.'); }
+    finally { busy = false; }
   }
 
   async function startGame(mode) {
@@ -337,7 +386,39 @@ public class App {
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
   input.addEventListener('input', clearError);
 
-  load();
+  function showMenu() {
+    if (busy) return;
+    $('gameScreen').hidden = true;
+    $('exitScreen').hidden = true;
+    $('mainMenu').hidden = false;
+    $('playMenu').focus();
+  }
+  $('playMenu').addEventListener('click', async () => {
+    if (busy) return;
+    $('mainMenu').hidden = true;
+    $('exitScreen').hidden = true;
+    $('gameScreen').hidden = false;
+    clearError();
+    if (!state) await load();
+    else if (state.game.gameOver) await startGame(state.game.mode);
+    else render();
+    if (!state) { showError('Unable to load the game. Return to the Main Menu and try Play again.'); }
+  });
+  $('mainMenuBtn').addEventListener('click', showMenu);
+  $('resultMenu').addEventListener('click', showMenu);
+  $('exitMenu').addEventListener('click', () => {
+    if (busy) return;
+    state = null;
+    sessionToken = null;
+    input.value = '';
+    input.disabled = true;
+    $('guessBtn').disabled = true;
+    $('mainMenu').hidden = true;
+    $('gameScreen').hidden = true;
+    $('exitScreen').hidden = false;
+    $('returnMenu').focus();
+  });
+  $('returnMenu').addEventListener('click', showMenu);
 })();
 </script>
 </body>
@@ -655,3 +736,4 @@ class GameService {
              + ",\"highScore\":" + highScore + "}}";
     }
 }
+
